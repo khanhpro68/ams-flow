@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HyperSale AMS — Value Chain Diagram</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080a0f;
+    --surface: #0e1117;
+    --surface2: #141820;
+    --border: rgba(255,255,255,0.06);
+    --magenta: #e91e8c;
+    --magenta-dim: rgba(233,30,140,0.15);
+    --cyan: #00d4d4;
+    --cyan-dim: rgba(0,212,212,0.12);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --green: #00c896;
+    --green-dim: rgba(0,200,150,0.12);
+    --red: #ff4d4d;
+    --red-dim: rgba(255,77,77,0.1);
+    --text: #e8eaf0;
+    --text-dim: #6b7280;
+    --text-mid: #9ca3af;
+
+    --col: 172px;
+    --arr: 24px;
+    --lbl: 110px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; overflow-x:auto; }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events:none; z-index:0;
+  }
+
+  /* HEADER */
+  .header { position:sticky;top:0;z-index:100;background:rgba(8,10,15,0.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:13px 28px;display:flex;align-items:center;justify-content:space-between; }
+  .logo { font-family:'Syne',sans-serif;font-weight:800;font-size:17px;letter-spacing:-0.5px; }
+  .logo span { color:var(--magenta); }
+  .legend { display:flex;gap:16px;align-items:center;font-size:11px;font-weight:500;letter-spacing:0.3px;text-transform:uppercase;color:var(--text-dim); }
+  .legend-item { display:flex;align-items:center;gap:5px; }
+  .legend-dot { width:8px;height:8px;border-radius:2px; }
+  .hint { font-size:11px;color:var(--text-dim);font-style:italic;padding-left:10px;border-left:1px solid var(--border); }
+
+  /* CANVAS */
+  .canvas {
+    padding:28px 28px 52px;
+    position:relative;z-index:1;
+    /* ensure no wrapping */
+    min-width:calc(var(--lbl) + (var(--col) + var(--arr)) * 10 + 40px);
+  }
+
+  /* ══════════════════════════════════════════
+     GRID TEMPLATE — shared by ALL rows so
+     every column aligns perfectly vertically
+  ══════════════════════════════════════════ */
+  .grid-row {
+    display:grid;
+    grid-template-columns:
+      var(--lbl)                    /* row label */
+      var(--col) var(--arr)         /* col 1 + arrow */
+      var(--col) var(--arr)         /* col 2 */
+      var(--col) var(--arr)         /* col 3 */
+      var(--col) var(--arr)         /* col 4 */
+      var(--col) var(--arr)         /* col 5 */
+      var(--col) var(--arr)         /* col 6 */
+      var(--col) var(--arr)         /* col 7 */
+      var(--col) var(--arr)         /* col 8 */
+      var(--col) var(--arr)         /* col 9 */
+      var(--col)                    /* col 10 (no trailing arrow) */
+    ;
+    align-items:stretch;
+    margin-bottom:8px;
+  }
+
+  /* same template for the thin v-connector rows */
+  .v-row {
+    display:grid;
+    grid-template-columns:
+      var(--lbl)
+      var(--col) var(--arr)
+      var(--col) var(--arr)
+      var(--col) var(--arr)
+      var(--col) var(--arr)
+      var(--col) var(--arr)
+      var(--col) var(--arr)
+      var(--col) var(--arr)
+      var(--col) var(--arr)
+      var(--col) var(--arr)
+      var(--col)
+    ;
+    height:18px;
+    margin-bottom:8px;
+  }
+  .v-cell { position:relative; }
+  .v-cell::before {
+    content:'';position:absolute;top:0;bottom:0;left:50%;width:1px;
+    background:linear-gradient(to bottom,transparent,rgba(255,255,255,0.07),transparent);
+  }
+
+  /* ROW LABEL */
+  .row-label {
+    display:flex;align-items:center;justify-content:flex-end;
+    padding-right:12px;
+    font-family:'Syne',sans-serif;font-weight:700;font-size:10px;
+    letter-spacing:1.5px;text-transform:uppercase;text-align:right;line-height:1.4;
+  }
+
+  /* ARROW CELL */
+  .arr-cell { display:flex;align-items:center;justify-content:center;color:var(--text-dim);font-size:13px; }
+  .arr-invis { visibility:hidden; }
+
+  /* BLOCK */
+  .block {
+    background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    padding:11px 13px;cursor:pointer;
+    transition:transform 0.18s,box-shadow 0.18s,border-color 0.18s;
+    display:flex;flex-direction:column;gap:4px;min-height:108px;
+  }
+  .block:hover { transform:translateY(-2px);z-index:10; }
+
+  .block-a  { border-top:2px solid var(--cyan);    background:linear-gradient(150deg,rgba(0,212,212,0.06) 0%,var(--surface) 55%); }
+  .block-b  { border-top:2px solid var(--red);     background:linear-gradient(150deg,rgba(255,77,77,0.06) 0%,var(--surface) 55%); }
+  .block-c  { border-top:2px solid var(--magenta); background:linear-gradient(150deg,rgba(233,30,140,0.07) 0%,var(--surface) 55%); }
+  .block-d  { border-top:2px solid var(--amber);   background:linear-gradient(150deg,rgba(245,166,35,0.06) 0%,var(--surface) 55%); }
+  .block-ok { border-top:2px solid var(--green);   background:linear-gradient(150deg,rgba(0,200,150,0.07) 0%,var(--surface) 55%); }
+
+  .block-a:hover  { border-color:var(--cyan);    box-shadow:0 8px 22px rgba(0,212,212,0.18); }
+  .block-b:hover  { border-color:var(--red);     box-shadow:0 8px 22px rgba(255,77,77,0.18); }
+  .block-c:hover  { border-color:var(--magenta); box-shadow:0 8px 22px rgba(233,30,140,0.22); }
+  .block-d:hover  { border-color:var(--amber);   box-shadow:0 8px 22px rgba(245,166,35,0.18); }
+  .block-ok:hover { border-color:var(--green);   box-shadow:0 8px 22px rgba(0,200,150,0.22); }
+
+  .block-skip {
+    background:rgba(255,255,255,0.018);border:1px dashed rgba(255,255,255,0.07);
+    display:flex;align-items:center;justify-content:center;
+    cursor:default;min-height:108px;border-radius:10px;
+  }
+  .block-skip:hover { transform:none;box-shadow:none; }
+
+  .bnum  { font-family:'Syne',sans-serif;font-weight:700;font-size:10px;opacity:0.4;margin-bottom:1px; }
+  .btitle{ font-family:'Syne',sans-serif;font-weight:600;font-size:11.5px;line-height:1.33; }
+  .bsub  { font-size:10px;color:var(--text-dim);line-height:1.4;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden; }
+  .btag  { display:inline-flex;align-items:center;gap:3px;font-size:8.5px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;padding:2px 5px;border-radius:3px;margin-top:5px;width:fit-content; }
+  .tc { background:var(--magenta-dim);color:var(--magenta); }
+  .td { background:var(--amber-dim);color:var(--amber); }
+  .tok{ background:var(--green-dim);color:var(--green); }
+  .skip-text { font-size:9.5px;color:var(--text-dim);font-style:italic;text-align:center;line-height:1.5; }
+
+  /* SECTION HEADER */
+  .sec-header {
+    display:flex;align-items:center;gap:14px;
+    margin:28px 0 14px;
+    padding-left:var(--lbl);
+  }
+  .sec-label {
+    font-family:'Syne',sans-serif;font-weight:800;font-size:11px;
+    letter-spacing:2px;text-transform:uppercase;
+    padding:4px 14px;border-radius:20px;border:1px solid;white-space:nowrap;
+  }
+  .sec-line { flex:1;height:1px; }
+
+  /* DETAIL PANEL */
+  .detail-panel {
+    position:fixed;right:0;top:0;bottom:0;width:380px;
+    background:var(--surface2);border-left:1px solid var(--border);
+    z-index:200;transform:translateX(100%);
+    transition:transform 0.28s cubic-bezier(0.4,0,0.2,1);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  .detail-panel.open { transform:translateX(0);box-shadow:-20px 0 60px rgba(0,0,0,0.6); }
+  .p-header { padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px; }
+  .p-close { background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:18px;line-height:1;padding:2px;flex-shrink:0;transition:color 0.2s; }
+  .p-close:hover { color:var(--text); }
+  .p-body { flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:18px; }
+  .p-body::-webkit-scrollbar { width:4px; }
+  .p-body::-webkit-scrollbar-thumb { background:var(--border);border-radius:2px; }
+  .p-badge { font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border-radius:4px;width:fit-content;margin-bottom:5px; }
+  .p-title { font-family:'Syne',sans-serif;font-weight:700;font-size:16px;line-height:1.3; }
+  .psec { display:flex;flex-direction:column;gap:8px; }
+  .psec-lbl { font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);padding-bottom:5px;border-bottom:1px solid var(--border); }
+  .psec-txt { font-size:13px;line-height:1.65;color:var(--text-mid); }
+  .pfeats { display:flex;flex-direction:column;gap:7px; }
+  .pfeat { display:flex;gap:9px;align-items:flex-start;padding:9px 11px;background:var(--surface);border-radius:8px;border:1px solid var(--border); }
+  .pfeat-dot { width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:6px; }
+  .pfeat-txt { font-size:12px;line-height:1.55;color:var(--text-mid); }
+
+  /* OVERLAY */
+  .overlay { position:fixed;inset:0;background:rgba(0,0,0,0.28);z-index:199;opacity:0;pointer-events:none;transition:opacity 0.28s; }
+  .overlay.open { opacity:1;pointer-events:all; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">HYPER<span>SALE</span> AMS <span style="color:var(--text-dim);font-weight:400;font-size:13px;margin-left:8px;">/ Value Chain Diagram</span></div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>Flow hiện tại (A)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Điểm gãy (B)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--magenta)"></div>AMS Feature (C)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>Quy trình (D)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Flow cải tiến</div>
+    <div class="hint">↗ Click block để xem chi tiết</div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closePanel()"></div>
+
+<div class="detail-panel" id="detailPanel">
+  <div class="p-header">
+    <div><div class="p-badge" id="pBadge"></div><div class="p-title" id="pTitle"></div></div>
+    <button class="p-close" onclick="closePanel()">✕</button>
+  </div>
+  <div class="p-body" id="pBody"></div>
+</div>
+
+<div class="canvas">
+
+  <!-- ══ ROW A ══ -->
+  <div class="grid-row">
+    <div class="row-label" style="color:var(--cyan)">FLOW<br>HIỆN TẠI<br>(A)</div>
+    <div class="block block-a" onclick="op('a1')"><div class="bnum">01</div><div class="btitle">Chuẩn bị đội Telesale</div><div class="bsub">Tuyển dụng, đào tạo kỹ năng & sản phẩm, hướng dẫn nhập đơn qua Excel/group</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-a" onclick="op('a2')"><div class="bnum">02</div><div class="btitle">Chuẩn bị Data Khách hàng</div><div class="bsub">Mua data đối tác, tự chạy ads & tìm kiếm khách hàng</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-a" onclick="op('a3')"><div class="bnum">03</div><div class="btitle">Chuẩn bị Offer</div><div class="bsub">Ký kết đối tác, tài liệu sản phẩm, phân phối link & code sale</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-a" onclick="op('a4')"><div class="bnum">04</div><div class="btitle">Công cụ làm việc</div><div class="bsub">Phần mềm gọi điện, SIM, tai nghe, máy tính</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-a" onclick="op('a5')"><div class="bnum">05</div><div class="btitle">Telesale gọi điện tư vấn</div><div class="bsub">Giới thiệu sản phẩm, thu hút nhu cầu, hướng dẫn đăng ký</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-a" onclick="op('a6')"><div class="bnum">06</div><div class="btitle">Báo đơn & Theo dõi</div><div class="bsub">Chụp màn hình, báo admin qua group, lưu để đối chiếu</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-a" onclick="op('a7')"><div class="bnum">07</div><div class="btitle">Đối chiếu với Đối tác</div><div class="bsub">Truy xuất báo cáo, khiếu nại đơn lệch, thống nhất thông tin</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-a" onclick="op('a8')"><div class="bnum">08</div><div class="btitle">Đối soát & Nhận thanh toán</div><div class="bsub">Giấy tờ chứng từ, nhận doanh thu từ đối tác</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-a" onclick="op('a9')"><div class="bnum">09</div><div class="btitle">Thanh toán hoa hồng</div><div class="bsub">Tạm ứng, tính và chi trả hoa hồng cho telesale</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-a" onclick="op('a10')"><div class="bnum">10</div><div class="btitle">Upsell & Follow-up</div><div class="bsub">Theo chân khách thành công / bị hủy, khai thác thêm nhu cầu</div></div>
+  </div>
+
+  <!-- V-connector A→B -->
+  <div class="v-row">
+    <div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div>
+  </div>
+
+  <!-- ══ ROW B ══ -->
+  <div class="grid-row">
+    <div class="row-label" style="color:var(--red)">ĐIỂM<br>GÃY<br>(B)</div>
+    <div class="block block-b" onclick="op('b1')"><div class="btitle">Đào tạo không đo được</div><div class="bsub">Tài liệu phân tán, không đánh giá năng lực, training lại từ đầu mỗi lần có người mới</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-b" onclick="op('b2')"><div class="btitle">Data phân tán & thất thoát</div><div class="bsub">Không phân phối chuẩn. Sale nghỉ = mất toàn bộ data khách</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-b" onclick="op('b3')"><div class="btitle">Link/code dễ nhầm lẫn</div><div class="bsub">Phân phối thủ công, sai link = mất hoa hồng, không audit được</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-skip"><div class="skip-text">Hạ tầng<br>ngoài scope</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-b" onclick="op('b5')"><div class="btitle">Không đo được hiệu suất</div><div class="bsub">Không script chuẩn, không track tỷ lệ chuyển đổi, leader mù thông tin</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-b" onclick="op('b6')"><div class="btitle">Báo đơn thủ công & sai</div><div class="bsub">Chụp màn hình, báo trễ, admin không có real-time data</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-b" onclick="op('b7')"><div class="btitle">Đối chiếu tốn hàng giờ</div><div class="bsub">Mỗi đối tác 1 format, tổng hợp tay, không có bằng chứng khiếu nại</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-b" onclick="op('b8')"><div class="btitle">Chứng từ & delay thanh toán</div><div class="bsub">Paperwork thủ công, không track trạng thái từng đợt</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-b" onclick="op('b9')"><div class="btitle">Hoa hồng sai & tranh chấp</div><div class="bsub">Excel tính tay, thiếu minh bạch, sale mất niềm tin và nghỉ việc</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-b" onclick="op('b10')"><div class="btitle">Mất cơ hội upsell</div><div class="bsub">Không phân loại khách, sale tự nhớ, nghỉ = mất toàn bộ cơ hội</div></div>
+  </div>
+
+  <!-- V-connector B→C -->
+  <div class="v-row">
+    <div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div><div></div>
+    <div class="v-cell"></div>
+  </div>
+
+  <!-- ══ ROW C/D ══ -->
+  <div class="grid-row">
+    <div class="row-label" style="color:var(--magenta)">GIẢI PHÁP<br>(C) AMS<br>(D) QUY TRÌNH</div>
+    <div class="block block-c" onclick="op('c1')"><div class="btag tc">● AMS Feature</div><div class="btitle">Module LMS tích hợp</div><div class="bsub">Khoá học, trắc nghiệm, phân hạng sale. Điểm LMS = trụ cột tăng thu nhập</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-d" onclick="op('d2')"><div class="btag td">● Quy trình D</div><div class="btitle">Giữ Callio + CRM hiện tại</div><div class="bsub">AMS không can thiệp. Bàn giao khi có đơn thành công</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-c" onclick="op('c3')"><div class="btag tc">● AMS Feature</div><div class="btitle">Quản lý chiến dịch & tracking</div><div class="bsub">Admin tạo chiến dịch, gắn link/code. Tự động map đơn, audit trail đầy đủ</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-skip"><div class="skip-text">Ngoài<br>scope AMS</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-c" onclick="op('c5')"><div class="btag tc">● AMS Feature</div><div class="btitle">Dashboard cá nhân & tracking</div><div class="bsub">Sale thấy KPI real-time. Cập nhật trạng thái từng cuộc gọi ngay trên AMS</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-c" onclick="op('c6')"><div class="btag tc">● AMS Feature</div><div class="btitle">Ghi nhận đơn tự động</div><div class="bsub">Nhập đơn trực tiếp, gắn timestamp + sale. Admin thấy real-time</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-c" onclick="op('c7')"><div class="btag tc">● AMS Feature</div><div class="btitle">API + Import đối tác linh hoạt</div><div class="bsub">Đối tác lớn: API tự động. Đối tác nhỏ: import file. Cùng ra 1 báo cáo</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-c" onclick="op('c8')"><div class="btag tc">● AMS Feature</div><div class="btitle">Track thanh toán theo đối tác</div><div class="bsub">Gửi chứng từ → Chờ duyệt → Đã nhận. Cảnh báo đợt quá hạn</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-c" onclick="op('c9')"><div class="btag tc">● AMS Feature</div><div class="btitle">Hoa hồng đa tầng tự động</div><div class="bsub">Rule theo sản phẩm & cấp bậc. Bảng lương real-time. Quản lý tạm ứng</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <div class="block block-c" onclick="op('c10')"><div class="btag tc">● AMS Feature</div><div class="btitle">Upsell Engine & phân loại khách</div><div class="bsub">Tag tự động theo trạng thái. Chiến dịch cross-sell nhắm đúng nhóm</div></div>
+  </div>
+
+  <!-- SECTION HEADER -->
+  <div class="sec-header">
+    <div class="sec-label" style="color:var(--green);border-color:rgba(0,200,150,0.3);background:rgba(0,200,150,0.07)">✦ Flow cải tiến — AMS (C) + Quy trình (D)</div>
+    <div class="sec-line" style="background:linear-gradient(to right,rgba(0,200,150,0.2),transparent)"></div>
+  </div>
+
+  <!-- ══ ROW IMPROVED ══ (9 steps, col10 is empty placeholder) -->
+  <div class="grid-row">
+    <div class="row-label" style="color:var(--green)">FLOW<br>CẢI TIẾN</div>
+    <div class="block block-ok" onclick="op('i1')"><div class="bnum">01</div><div class="btitle">Tuyển dụng → Onboard LMS</div><div class="bsub">Sale mới phải đạt ngưỡng điểm LMS trước khi được kích hoạt nhận đơn</div><div class="btag tok">LMS</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-ok" onclick="op('i2')"><div class="bnum">02</div><div class="btitle">Data & Callio (giữ nguyên)</div><div class="bsub">Mua data, ads, quản lý lead qua Callio. AMS tiếp nhận khi có đơn thành công</div><div class="btag td">Quy trình D</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-ok" onclick="op('i3')"><div class="bnum">03</div><div class="btitle">Chiến dịch & Offer trên AMS</div><div class="bsub">Admin tạo chiến dịch, link/code trong hệ thống. Thư viện sản phẩm luôn cập nhật</div><div class="btag tok">Campaign Mgmt</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-ok" onclick="op('i4')"><div class="bnum">04</div><div class="btitle">Callio + Script chuẩn từ AMS</div><div class="bsub">Gọi điện bằng Callio. Sau gọi → cập nhật trạng thái khách hàng lên AMS</div><div class="btag td">Quy trình D</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-ok" onclick="op('i5')"><div class="bnum">05</div><div class="btitle">Nhập đơn & Dashboard real-time</div><div class="bsub">Nhập đơn vào AMS ngay. Sale thấy KPI và thu nhập dự kiến tức thì</div><div class="btag tok">Sub-account</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-ok" onclick="op('i6')"><div class="bnum">06</div><div class="btitle">Đối chiếu tự động</div><div class="bsub">API pull + Import file. Báo cáo tổng hợp, highlight lệch tự động</div><div class="btag tok">API + Import</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-ok" onclick="op('i7')"><div class="bnum">07</div><div class="btitle">Track thanh toán & Chứng từ</div><div class="bsub">AMS theo dõi trạng thái từng đợt. Bộ chứng từ mẫu chuẩn hóa lưu tập trung</div><div class="btag tok">Payment Track</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-ok" onclick="op('i8')"><div class="bnum">08</div><div class="btitle">Hoa hồng tự động & Minh bạch</div><div class="bsub">Tự tính theo rule đa tầng. Bảng lương real-time. Tạm ứng qua AMS</div><div class="btag tok">Payroll Engine</div></div>
+    <div class="arr-cell">→</div>
+    <div class="block block-ok" onclick="op('i9')"><div class="bnum">09</div><div class="btitle">Upsell Engine</div><div class="bsub">Khách tag tự động. Admin tạo chiến dịch cross-sell nhắm đúng nhóm</div><div class="btag tok">Upsell Engine</div></div>
+    <div class="arr-cell arr-invis">→</div>
+    <!-- col10 placeholder to keep grid intact -->
+    <div style="min-height:108px;"></div>
+  </div>
+
+</div><!-- /canvas -->
+
+<script>
+const D={
+  a1:{l:'Flow hiện tại',c:'var(--cyan)',bg:'rgba(0,212,212,0.12)',t:'Chuẩn bị đội Telesale',d:'Toàn bộ quy trình chuẩn bị nhân sự trước khi bắt đầu vận hành.',f:['1.1 — Tuyển dụng Telesale','1.2 — Đào tạo kỹ năng bán hàng','1.3 — Đào tạo danh mục sản phẩm','1.4 — Hướng dẫn dùng group chat và Excel để nhập đơn, báo đơn, theo dõi']},
+  a2:{l:'Flow hiện tại',c:'var(--cyan)',bg:'rgba(0,212,212,0.12)',t:'Chuẩn bị Data Khách hàng',d:'Hai nguồn chính để có danh sách khách hàng tiềm năng.',f:['2.1 — Ký hợp tác, mua danh sách khách đăng ký tư vấn từ đối tác','2.2 — Tự chạy quảng cáo, livestream, ra thị trường tìm kiếm khách']},
+  a3:{l:'Flow hiện tại',c:'var(--cyan)',bg:'rgba(0,212,212,0.12)',t:'Chuẩn bị Offer',d:'Chuẩn bị đầy đủ các offer sản phẩm để telesale có thể bắt đầu bán.',f:['3.1 — Ký kết hợp tác với aff network hoặc bank/FI','3.2 — Chuẩn bị tài liệu hướng dẫn, thông tin sản phẩm, lưu ý flow đăng ký','3.3 — Chuẩn bị danh sách link affiliate và code sale cho từng telesale']},
+  a4:{l:'Flow hiện tại',c:'var(--cyan)',bg:'rgba(0,212,212,0.12)',t:'Công cụ làm việc',d:'Hạ tầng vật lý để telesale hoạt động — nằm ngoài scope của AMS.',f:['Phần mềm gọi điện (Callio hoặc tương đương)','SIM điện thoại','Tai nghe chuyên dụng','Máy tính / thiết bị làm việc']},
+  a5:{l:'Flow hiện tại',c:'var(--cyan)',bg:'rgba(0,212,212,0.12)',t:'Telesale gọi điện tư vấn',d:'Hoạt động cốt lõi hàng ngày — thực hiện cuộc gọi tư vấn và hướng dẫn đăng ký.',f:['Gọi điện theo danh sách được phân công','Giới thiệu sản phẩm tài chính phù hợp nhu cầu','Thu hút và nuôi dưỡng nhu cầu khách hàng','Hướng dẫn quy trình đăng ký']},
+  a6:{l:'Flow hiện tại',c:'var(--cyan)',bg:'rgba(0,212,212,0.12)',t:'Báo đơn & Theo dõi',d:'Sau khi khách đăng ký thành công, telesale tự lưu và báo cho admin.',f:['Chụp ảnh màn hình xác nhận đăng ký','Lưu danh sách khách đã đăng ký cá nhân','Báo lại cho admin qua group chat','Giữ để tự đối chiếu kết quả sau']},
+  a7:{l:'Flow hiện tại',c:'var(--cyan)',bg:'rgba(0,212,212,0.12)',t:'Đối chiếu với Đối tác',d:'Admin tổng hợp và đối chiếu dữ liệu nội bộ với báo cáo từ đối tác.',f:['7.1 — Truy xuất báo cáo định kỳ để đối chiếu','7.2 — Khiếu nại, đòi đơn trong trường hợp thiếu hoặc lệch kết quả','7.3 — Trao đổi với telesale và đối tác để thống nhất thông tin']},
+  a8:{l:'Flow hiện tại',c:'var(--cyan)',bg:'rgba(0,212,212,0.12)',t:'Đối soát & Nhận thanh toán',d:'Hoàn tất thủ tục giấy tờ và nhận doanh thu từ đối tác.',f:['Làm thủ tục đối soát theo yêu cầu từng đối tác','Chuẩn bị và gửi chứng từ đúng format','Theo dõi và nhận thanh toán doanh thu']},
+  a9:{l:'Flow hiện tại',c:'var(--cyan)',bg:'rgba(0,212,212,0.12)',t:'Thanh toán hoa hồng',d:'Tính toán và chi trả hoa hồng cho telesale sau khi nhận doanh thu.',f:['Tạm ứng hoa hồng khi telesale có nhu cầu','Tổng hợp và tính hoa hồng bằng Excel','Chi trả hoa hồng theo kỳ (tuần/tháng)']},
+  a10:{l:'Flow hiện tại',c:'var(--cyan)',bg:'rgba(0,212,212,0.12)',t:'Upsell & Follow-up',d:'Khai thác thêm giá trị từ khách hàng đã có kết quả.',f:['Theo chân khách thành công để upsell sản phẩm mới','Gọi lại khách bị hủy nhưng còn nhu cầu','Cross-sell sang sản phẩm tài chính khác']},
+  b1:{l:'Điểm gãy',c:'var(--red)',bg:'rgba(255,77,77,0.12)',t:'Đào tạo không đo được & dễ thất thoát',d:'Toàn bộ đào tạo phụ thuộc truyền miệng và tài liệu phân tán, không có cơ chế đo lường.',f:['Tài liệu phân tán trên Zalo, Drive, Word — không có phiên bản chuẩn','Không đo được mức độ tiếp thu của từng sale','Mỗi lần có sale mới phải training lại từ đầu','Sản phẩm thay đổi nhưng không có kênh cập nhật tập trung','Sale tư vấn sai do tài liệu lỗi thời','Không có cơ chế tăng thu nhập gắn với năng lực']},
+  b2:{l:'Điểm gãy',c:'var(--red)',bg:'rgba(255,77,77,0.12)',t:'Data phân tán & nguy cơ thất thoát cao',d:'Lead và dữ liệu khách hàng nằm hoàn toàn trong tay cá nhân sale.',f:['Không có hệ thống phân phối lead → admin chia tay, dễ trùng, dễ mất','Không theo dõi được sale nào đang giữ lead nào','Khách hàng lưu trong điện thoại cá nhân của sale','Sale nghỉ = mất toàn bộ data khách hàng']},
+  b3:{l:'Điểm gãy',c:'var(--red)',bg:'rgba(255,77,77,0.12)',t:'Phân phối link/code thủ công & rủi ro',d:'Phân phối link affiliate và code sale hoàn toàn thủ công, nhiều rủi ro tài chính.',f:['Phân phối thủ công — dễ nhầm lẫn khi đội lớn','Sai link → mất hoa hồng, không truy được nguồn đơn','Tài liệu sản phẩm lưu rải rác, khó tìm phiên bản mới nhất','Không có audit trail']},
+  b5:{l:'Điểm gãy',c:'var(--red)',bg:'rgba(255,77,77,0.12)',t:'Không đo được hiệu suất trong ngày',d:'Leader hoàn toàn mù thông tin về hoạt động của sale trong ngày.',f:['Không có script chuẩn — chất lượng tư vấn không đều','Không ghi lại lịch sử cuộc gọi theo từng khách','Không đo được tỷ lệ chuyển đổi theo từng sale','Leader phải hỏi trực tiếp mới biết sale đang làm gì']},
+  b6:{l:'Điểm gãy',c:'var(--red)',bg:'rgba(255,77,77,0.12)',t:'Báo đơn thủ công — cực kỳ dễ sai',d:'Toàn bộ quy trình báo đơn phụ thuộc vào hành động thủ công của sale.',f:['Sale quên báo, báo trễ, chụp nhầm màn hình','Admin không có dữ liệu real-time','Không thể tổng hợp tự động','Không có timestamp chính xác cho từng đơn']},
+  b7:{l:'Điểm gãy',c:'var(--red)',bg:'rgba(255,77,77,0.12)',t:'Đối chiếu đơn tốn hàng giờ mỗi kỳ',d:'Một trong những điểm gây tổn thất thời gian và rủi ro tài chính lớn nhất.',f:['Mỗi đối tác có format khác nhau → xử lý tay từng file','Không có log nội bộ → khó chứng minh khi khiếu nại','Mỗi bên một con số khác nhau','Mất tiền nếu không đòi được đơn bị tính sai']},
+  b8:{l:'Điểm gãy',c:'var(--red)',bg:'rgba(255,77,77,0.12)',t:'Chứng từ thủ công & delay thanh toán',d:'Quy trình đối soát và nhận thanh toán thiếu hệ thống theo dõi.',f:['Paperwork hoàn toàn thủ công — thiếu chứng từ bị delay','Không có hệ thống theo dõi trạng thái thanh toán','Dễ quên hoặc bỏ sót đợt chưa đòi → thất thoát doanh thu']},
+  b9:{l:'Điểm gãy',c:'var(--red)',bg:'rgba(255,77,77,0.12)',t:'Tính hoa hồng sai & mất niềm tin sale',d:'Hoa hồng là yếu tố giữ chân sale quan trọng nhất nhưng lại dễ sai và gây tranh chấp nhất.',f:['Tính hoa hồng thủ công bằng Excel → dễ sai, dễ tranh chấp','Thiếu minh bạch → sale không biết mình được tính thế nào','Sale mất niềm tin → dễ nghỉ hoặc giảm động lực','Không có cấu trúc hoa hồng đa tầng nếu có sub-team']},
+  b10:{l:'Điểm gãy',c:'var(--red)',bg:'rgba(255,77,77,0.12)',t:'Mất toàn bộ cơ hội upsell khi sale nghỉ',d:'Dữ liệu và lịch sử tương tác nằm hoàn toàn trong tay sale.',f:['Không phân loại khách theo trạng thái','Sale tự nhớ → không tái sử dụng được khi nghỉ','Sale nghỉ = mất toàn bộ cơ hội upsell','Không có trigger nhắc nhở tự động']},
+  c1:{l:'AMS Feature',c:'var(--magenta)',bg:'var(--magenta-dim)',t:'Module LMS tích hợp',d:'Hệ thống học tập và đánh giá năng lực tích hợp trong AMS, gắn liền với cơ chế xếp hạng và thu nhập.',f:['(a) Upload slide/tài liệu học theo khoá — admin cập nhật 1 lần, toàn sale thấy ngay','(b) Tạo bộ câu hỏi trắc nghiệm, chấm điểm tự động sau khi hoàn thành','(c) Lưu lịch sử thi, điểm số, phân hạng theo thứ tự hoặc range điểm','Sale mới: bắt buộc đạt ngưỡng điểm tối thiểu trước khi được kích hoạt nhận đơn','Offer mới → push khoá cập nhật → sale thi lại trước khi được giao chiến dịch','Điểm LMS = trụ cột 1 tăng thu nhập (trụ 2: KPI kết quả)']},
+  d2:{l:'Cải tiến quy trình',c:'var(--amber)',bg:'var(--amber-dim)',t:'Giữ nguyên Callio + CRM nội bộ',d:'AMS không can thiệp vào giai đoạn quản lý lead và gọi điện.',f:['Tiếp tục dùng Callio làm công cụ gọi điện chính','Tiếp tục dùng CRM nội bộ để quản lý lead','Điểm bàn giao vào AMS: khi sale có đơn thành công → nhập vào AMS','Không cần tích hợp Callio vào AMS giai đoạn này']},
+  c3:{l:'AMS Feature',c:'var(--magenta)',bg:'var(--magenta-dim)',t:'Quản lý chiến dịch & Tracking link/code',d:'Toàn bộ tạo chiến dịch, phân phối link/code quản lý tập trung trong AMS.',f:['Admin tạo chiến dịch, gắn thông tin sản phẩm, điều kiện và hoa hồng','Phân phối link/code cho từng sale trong hệ thống — không thủ công','Hệ thống tự map đơn về đúng sale theo link/code','Audit trail đầy đủ: sale nào đang dùng link nào','Thư viện sản phẩm tập trung — cập nhật 1 lần, toàn sale thấy ngay']},
+  c5:{l:'AMS Feature',c:'var(--magenta)',bg:'var(--magenta-dim)',t:'Dashboard cá nhân & Tracking trạng thái',d:'Sale có công cụ tự theo dõi hiệu suất và cập nhật kết quả trong ngày.',f:['Dashboard cá nhân: số đơn, tỷ lệ thành công, thu nhập dự kiến real-time','Sale tự thúc đẩy mà không cần quản lý nhắc liên tục','Cập nhật trạng thái sau mỗi cuộc gọi: quan tâm / đăng ký / gọi lại / từ chối','Admin thấy bức tranh toàn đội theo thời gian thực']},
+  c6:{l:'AMS Feature',c:'var(--magenta)',bg:'var(--magenta-dim)',t:'Ghi nhận đơn tự động',d:'Thay thế hoàn toàn chụp màn hình và báo đơn qua group chat.',f:['Sale nhập đơn thành công trực tiếp vào AMS qua form chuẩn hóa','Mỗi đơn gắn với sale cụ thể + timestamp + chiến dịch','Admin thấy real-time — không cần chờ báo cáo cuối ngày','Dùng làm bằng chứng khi xảy ra tranh chấp với đối tác']},
+  c7:{l:'AMS Feature',c:'var(--magenta)',bg:'var(--magenta-dim)',t:'Kết nối đối tác linh hoạt: API + Import',d:'Hai luồng song song cùng đổ vào một báo cáo tổng hợp thống nhất.',f:['Luồng API: tự động pull kết quả từ đối tác lớn, cập nhật real-time','Luồng Import: admin upload file CSV/Excel chuẩn hóa cho đối tác nhỏ hơn','Cả hai luồng vào 1 báo cáo tổng hợp — không xử lý riêng','Đối chiếu tự động: highlight đơn lệch, thiếu, hủy sai','Audit trail đầy đủ — bằng chứng cứng khi khiếu nại']},
+  c8:{l:'AMS Feature',c:'var(--magenta)',bg:'var(--magenta-dim)',t:'Track trạng thái thanh toán theo đối tác',d:'Theo dõi từng đợt thanh toán từ khi gửi chứng từ đến khi nhận tiền.',f:['Ghi nhận từng đợt: số tiền, kỳ, trạng thái','Theo dõi: Gửi chứng từ → Chờ duyệt → Đã nhận tiền','Cảnh báo khi đợt quá hạn chưa nhận','Tổng hợp doanh thu nhận được và chờ nhận']},
+  c9:{l:'AMS Feature',c:'var(--magenta)',bg:'var(--magenta-dim)',t:'Hoa hồng đa tầng tự động & Bảng lương minh bạch',d:'Toàn bộ quy trình tính và chi hoa hồng tự động hóa, loại bỏ Excel và tranh chấp.',f:['Admin thiết lập rule theo sản phẩm, cấp bậc (Sale / Team Lead / Trưởng nhóm)','Hệ thống tự tính khi có đơn thành công — từ cả API lẫn import','Bảng lương cá nhân real-time: đơn, hoa hồng, đã nhận, còn lại','Quản lý tạm ứng: ghi nhận, phê duyệt, tự trừ vào kỳ lương','Lịch sử chi trả đầy đủ theo sale và theo kỳ']},
+  c10:{l:'AMS Feature',c:'var(--magenta)',bg:'var(--magenta-dim)',t:'Upsell Engine & Phân loại khách hàng tự động',d:'Biến dữ liệu khách hàng đã có thành nguồn doanh thu liên tục.',f:['Gắn tag tự động: thành công / hủy / cần follow-up / tiềm năng upsell','Danh sách cần xử lý hiển thị rõ cho sale và admin','Admin tạo chiến dịch cross-sell nhắm đúng nhóm','Phân phối lại cho sale, tracking kết quả','Data không mất khi sale nghỉ — admin tiếp quản và phân phối lại ngay']},
+  i1:{l:'Flow cải tiến',c:'var(--green)',bg:'var(--green-dim)',t:'Tuyển dụng → Onboard LMS tự động',d:'Sale mới không thể nhận đơn nếu chưa hoàn thành khoá học và đạt ngưỡng điểm.',f:['Tuyển dụng theo quy trình chuẩn hóa (JD mẫu, checklist onboard)','Sau onboard → hệ thống tự assign khoá học bắt buộc','Sale hoàn thành → thi trắc nghiệm → chấm điểm tự động','Đạt ngưỡng điểm → tài khoản được kích hoạt để nhận đơn','Điểm LMS lưu và tính vào cơ chế phân hạng và tăng thu nhập']},
+  i2:{l:'Flow cải tiến',c:'var(--green)',bg:'var(--green-dim)',t:'Data & Lead Management (giữ Callio)',d:'Giai đoạn quản lý lead giữ nguyên Callio, AMS tiếp nhận từ bước có đơn thành công.',f:['Mua data, chạy ads, quản lý lead bằng Callio + CRM như hiện tại','Sau mỗi cuộc gọi → cập nhật trạng thái lên AMS','Khi khách đăng ký thành công → Sale nhập đơn vào AMS ngay']},
+  i3:{l:'Flow cải tiến',c:'var(--green)',bg:'var(--green-dim)',t:'Chiến dịch & Offer quản lý trên AMS',d:'Toàn bộ tạo chiến dịch, phân phối link/code và thư viện sản phẩm chạy trên AMS.',f:['Admin tạo chiến dịch: sản phẩm, điều kiện, mức hoa hồng','Phân phối link/code trong hệ thống — không thủ công','Thư viện sản phẩm luôn cập nhật: sale tra cứu khi gọi điện','Offer mới → push khoá LMS → sale thi đạt mới được giao chiến dịch']},
+  i4:{l:'Flow cải tiến',c:'var(--green)',bg:'var(--green-dim)',t:'Gọi điện bằng Callio + Script chuẩn từ AMS',d:'Công cụ gọi điện giữ nguyên, chất lượng tư vấn nâng lên nhờ script và tracking.',f:['Gọi điện bằng Callio như bình thường','Script tư vấn theo sản phẩm lưu trong AMS — sale tra cứu trước khi gọi','Sau mỗi cuộc gọi: cập nhật trạng thái khách hàng trên AMS','Admin và leader thấy real-time ai đang xử lý gì trong ngày']},
+  i5:{l:'Flow cải tiến',c:'var(--green)',bg:'var(--green-dim)',t:'Nhập đơn tập trung & Dashboard real-time',d:'Thay thế hoàn toàn chụp màn hình và báo qua group chat.',f:['Sale nhập đơn vào AMS ngay — không chụp, không nhắn group','Admin thấy real-time: số đơn, sale nào làm tốt, chiến dịch nào đang chạy','Sale thấy KPI và thu nhập dự kiến → tự thúc đẩy','Toàn bộ đơn có timestamp và audit trail']},
+  i6:{l:'Flow cải tiến',c:'var(--green)',bg:'var(--green-dim)',t:'Đối chiếu tự động: API + Import',d:'Thay thế quy trình đối chiếu thủ công tốn hàng giờ mỗi kỳ.',f:['Đối tác lớn: API tự động pull kết quả real-time','Đối tác nhỏ: admin import file chuẩn hóa — hệ thống tự xử lý','Đối chiếu tự động: highlight đơn lệch, thiếu, hủy sai','Báo cáo chuẩn hóa xuất file — dùng khi khiếu nại']},
+  i7:{l:'Flow cải tiến',c:'var(--green)',bg:'var(--green-dim)',t:'Track thanh toán & Chuẩn hóa chứng từ',d:'Không còn tình trạng quên đòi tiền hay delay vì thiếu chứng từ.',f:['AMS theo dõi trạng thái từng đợt: Gửi → Chờ duyệt → Đã nhận','Cảnh báo khi đợt quá hạn chưa nhận tiền','Bộ chứng từ mẫu chuẩn hóa lưu tập trung theo đối tác']},
+  i8:{l:'Flow cải tiến',c:'var(--green)',bg:'var(--green-dim)',t:'Hoa hồng tự động & Bảng lương minh bạch',d:'Loại bỏ hoàn toàn Excel tính lương và tranh chấp hoa hồng.',f:['Hệ thống tự tính khi có đơn — đúng rule, đúng cấp bậc','Sale thấy bảng lương real-time: đơn, hoa hồng, đã nhận, còn lại','Tạm ứng qua AMS: ghi nhận, phê duyệt, tự trừ kỳ sau','Lịch sử chi trả đầy đủ — cả hai bên tra cứu được']},
+  i9:{l:'Flow cải tiến',c:'var(--green)',bg:'var(--green-dim)',t:'Upsell Engine hoạt động liên tục',d:'Dữ liệu khách hàng trở thành tài sản dài hạn, không phụ thuộc sale cụ thể.',f:['Khách hàng tag tự động theo trạng thái khi có kết quả từ đối tác','Danh sách tiềm năng upsell hiển thị rõ cho sale','Admin tạo chiến dịch cross-sell nhắm đúng nhóm','Sale nghỉ → admin phân phối lại danh sách ngay']},
+};
+
+function op(id){
+  const d=D[id]; if(!d) return;
+  document.getElementById('pBadge').textContent=d.l;
+  document.getElementById('pBadge').style.background=d.bg;
+  document.getElementById('pBadge').style.color=d.c;
+  document.getElementById('pTitle').textContent=d.t;
+  document.getElementById('pBody').innerHTML=`
+    <div class="psec"><div class="psec-lbl">Mô tả</div><div class="psec-txt">${d.d}</div></div>
+    <div class="psec"><div class="psec-lbl">Chi tiết</div><div class="pfeats">${d.f.map(x=>`<div class="pfeat"><div class="pfeat-dot" style="background:${d.c}"></div><div class="pfeat-txt">${x}</div></div>`).join('')}</div></div>`;
+  document.getElementById('detailPanel').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+function closePanel(){
+  document.getElementById('detailPanel').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+</script>
+</body>
+</html>
